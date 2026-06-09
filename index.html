@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Integration Calculator</title>
+    <style>
+        :root {
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --text: #1f2937;
+            --text-muted: #6b7280;
+            --border: #e5e7eb;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .calculator-card {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            width: 100%;
+            max-width: 450px;
+        }
+
+        h2 {
+            margin-top: 0;
+            margin-bottom: 20px;
+            font-size: 24px;
+            text-align: center;
+            color: var(--primary);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 16px;
+            box-sizing: border-box;
+            transition: border-color 0.2s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .limits-group {
+            display: flex;
+            gap: 15px;
+        }
+
+        .limits-group .form-group {
+            flex: 1;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .result-box {
+            margin-top: 25px;
+            padding: 15px;
+            background-color: #f8fafc;
+            border-left: 4px solid var(--primary);
+            border-radius: 4px;
+            display: none;
+        }
+
+        .result-title {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .result-value {
+            font-size: 22px;
+            font-weight: bold;
+            color: var(--text);
+        }
+
+        .error {
+            color: #dc2626;
+            background-color: #fef2f2;
+            border-left-color: #dc2626;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="calculator-card">
+    <h2>Definite Integral Calculator</h2>
+    
+    <div class="form-group">
+        <label for="functionInput">Function f(x)</label>
+        <input type="text" id="functionInput" value="x^2" placeholder="e.g., x^2 + 2*x, sin(x), Math.exp(x)">
+        <div class="hint">Use standard notation like x^2, sin(x), cos(x), or exp(x).</div>
+    </div>
+
+    <div class="limits-group">
+        <div class="form-group">
+            <label for="limitA">Lower Limit (a)</label>
+            <input type="number" id="limitA" value="0" step="any">
+        </div>
+        <div class="form-group">
+            <label for="limitB">Upper Limit (b)</label>
+            <input type="number" id="limitB" value="3" step="any">
+        </div>
+    </div>
+
+    <button onclick="calculateIntegral()">Calculate</button>
+
+    <div id="resultBox" class="result-box">
+        <div id="resultTitle" class="result-title">Result</div>
+        <div id="resultValue" class="result-value">0</div>
+    </div>
+</div>
+
+<script>
+    function parseFunction(str) {
+        // Safe conversions from user-friendly math format to JavaScript Math syntax
+        let processed = str.toLowerCase()
+            .replace(/[^x0-9+\-*/^().a-z]/g, '') // Sanitize input
+            .replace(/(\d+)(x)/g, '$1*$2')       // 2x -> 2*x
+            .replace(/\^/g, '**')                 // x^2 -> x**2
+            .replace(/sin/g, 'Math.sin')
+            .replace(/cos/g, 'Math.cos')
+            .replace(/tan/g, 'Math.tan')
+            .replace(/exp/g, 'Math.exp')
+            .replace(/log/g, 'Math.log')
+            .replace(/sqrt/g, 'Math.sqrt')
+            .replace(/pi/g, 'Math.PI');
+            
+        return new Function('x', `return ${processed};`);
+    }
+
+    function calculateIntegral() {
+        const formulaStr = document.getElementById('functionInput').value;
+        const a = parseFloat(document.getElementById('limitA').value);
+        const b = parseFloat(document.getElementById('limitB').value);
+        const resultBox = document.getElementById('resultBox');
+        const resultValue = document.getElementById('resultValue');
+        const resultTitle = document.getElementById('resultTitle');
+
+        // Reset UI state
+        resultBox.style.display = 'block';
+        resultBox.classList.remove('error');
+        resultTitle.innerText = "Result";
+
+        if (isNaN(a) || isNaN(b)) {
+            resultBox.classList.add('error');
+            resultTitle.innerText = "Error";
+            resultValue.innerText = "Please enter valid numbers for the limits.";
+            return;
+        }
+
+        try {
+            const f = parseFunction(formulaStr);
+            
+            // Numerical Integration using Trapezoidal Rule
+            const n = 10000; // Number of subintervals for precision
+            const h = (b - a) / n;
+            let sum = 0.5 * (f(a) + f(b));
+
+            for (let i = 1; i < n; i++) {
+                const x = a + i * h;
+                sum += f(x);
+            }
+
+            const result = sum * h;
+
+            if (isNaN(result)) {
+                throw new Error("Result is Not a Number");
+            }
+
+            // Display results, rounding slightly to clear floating point jitter
+            resultValue.innerText = Number(result.toFixed(6)).toString();
+
+        } catch (error) {
+            resultBox.classList.add('error');
+            resultTitle.innerText = "Error";
+            resultValue.innerText = "Invalid function format. Please check your syntax.";
+        }
+    }
+</script>
+
+</body>
+</html>
